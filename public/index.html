@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Nepal e-Vote — Secure Online Voting</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f7fa;--surface:#fff;--border:#e2e8f0;--accent:#c0392b;--accent2:#1a237e;--green:#16a34a;--yellow:#d97706;--text:#1e293b;--muted:#64748b;--sans:'Plus Jakarta Sans',sans-serif}
+body{background:var(--bg);color:var(--text);font-family:var(--sans)}
+.page{display:none}.page.active{display:block}
+.strip{height:5px;background:linear-gradient(90deg,#003893 50%,#dc143c 50%)}
+nav{background:var(--accent2);color:#fff;position:sticky;top:0;z-index:200;box-shadow:0 2px 16px rgba(0,0,0,.2)}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 1.5rem;height:62px;display:flex;align-items:center;gap:1rem}
+.logo{display:flex;align-items:center;gap:.6rem;cursor:pointer;flex-shrink:0}
+.logo-text{font-size:1.15rem;font-weight:800;color:#fff}
+.logo-text span{color:#ffd54f}
+.gov-badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-size:.62rem;padding:2px 8px;border-radius:3px;letter-spacing:1px;color:rgba(255,255,255,.8);font-weight:600}
+.nav-links{display:flex;gap:.15rem;margin-left:auto}
+.nl{color:rgba(255,255,255,.8);font-size:.82rem;font-weight:500;padding:.45rem .85rem;border-radius:6px;cursor:pointer;background:none;border:none;font-family:var(--sans);transition:all .15s}
+.nl:hover,.nl.active{color:#fff;background:rgba(255,255,255,.12)}
+.nav-btn{background:var(--accent);color:#fff;border:none;font-family:var(--sans);font-weight:700;font-size:.8rem;padding:.48rem 1.1rem;border-radius:7px;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+.nav-btn:hover{opacity:.88}
+.nav-btn.ghost{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3)}
+/* HERO */
+.hero{background:linear-gradient(135deg,#0d1b5e,#1a237e,#283593);color:#fff;padding:4rem 1.5rem 3rem;position:relative;overflow:hidden}
+.hero::before{content:'🗳️';position:absolute;right:5%;top:50%;transform:translateY(-50%);font-size:10rem;opacity:.06}
+.hero-inner{max-width:1200px;margin:0 auto}
+.hero-pill{display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);padding:.3rem 1rem;border-radius:20px;font-size:.72rem;font-weight:600;letter-spacing:1px;margin-bottom:1.25rem}
+.hero h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;line-height:1.2;margin-bottom:.75rem;max-width:600px}
+.hero h1 span{color:#ffd54f}
+.hero p{color:rgba(255,255,255,.8);font-size:.95rem;max-width:520px;margin-bottom:2rem;line-height:1.6}
+.hero-stats{display:flex;gap:2.5rem;flex-wrap:wrap}
+.hs .val{font-size:1.6rem;font-weight:800;color:#ffd54f}
+.hs .lbl{font-size:.7rem;color:rgba(255,255,255,.7);letter-spacing:.5px}
+/* MAIN */
+.wrap{max-width:1200px;margin:0 auto;padding:2rem 1.5rem}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.sec-title{font-size:1.1rem;font-weight:700}
+.see-all{color:var(--accent2);font-size:.8rem;font-weight:600;cursor:pointer;background:none;border:none;font-family:var(--sans)}
+/* FILTERS */
+.filter-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem;align-items:center}
+.f-chip{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:.75rem;font-weight:500;padding:.35rem .9rem;border-radius:20px;cursor:pointer;transition:all .15s}
+.f-chip:hover,.f-chip.active{background:var(--accent2);border-color:var(--accent2);color:#fff}
+/* ELECTION CARDS */
+.elections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1.25rem}
+.el-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;cursor:pointer;transition:all .15s}
+.el-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,.1)}
+.el-card-top{padding:1.25rem;border-bottom:1px solid var(--border)}
+.el-status-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.status-dot{display:flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.status-dot::before{content:'';width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-dot.active{color:var(--green)}.status-dot.active::before{background:var(--green);animation:pulse 1.5s infinite}
+.status-dot.upcoming{color:var(--yellow)}.status-dot.upcoming::before{background:var(--yellow)}
+.status-dot.ended{color:var(--muted)}.status-dot.ended::before{background:var(--muted)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.el-type{font-size:.68rem;font-weight:600;padding:2px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px}
+.el-type.national{background:#dbeafe;color:#1d4ed8}
+.el-type.provincial{background:#ede9fe;color:#6d28d9}
+.el-type.local{background:#dcfce7;color:#166534}
+.el-type.other{background:#fef9c3;color:#854d0e}
+.el-title{font-size:.95rem;font-weight:700;margin-bottom:.4rem;line-height:1.35}
+.el-meta{font-size:.75rem;color:var(--muted);display:flex;flex-direction:column;gap:.2rem}
+.el-meta span{display:flex;align-items:center;gap:.3rem}
+.candidates-preview{display:flex;gap:.5rem;padding:1rem 1.25rem;flex-wrap:wrap}
+.cand-chip{display:flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:500;background:var(--bg);border:1px solid var(--border);padding:4px 8px;border-radius:5px}
+.cand-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.el-footer{padding:.75rem 1.25rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.vote-btn{background:var(--accent2);color:#fff;border:none;font-family:var(--sans);font-size:.75rem;font-weight:600;padding:.4rem .9rem;border-radius:6px;cursor:pointer;transition:opacity .15s}
+.vote-btn:hover{opacity:.85}
+.vote-btn.voted{background:var(--green)}
+.vote-btn.ended{background:var(--muted);cursor:default}
+/* DETAIL */
+.det-wrap{max-width:1000px;margin:0 auto;padding:2rem 1.5rem}
+.back-btn{background:none;border:none;color:var(--accent2);font-family:var(--sans);font-size:.85rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:.4rem;margin-bottom:1.5rem;padding:0}
+.back-btn:hover{text-decoration:underline}
+.det-header{background:linear-gradient(135deg,#1a237e,#283593);color:#fff;border-radius:14px;padding:2rem;margin-bottom:1.5rem}
+.det-header h1{font-size:1.5rem;font-weight:800;margin-bottom:.75rem;line-height:1.3}
+.det-meta-row{display:flex;gap:1.5rem;flex-wrap:wrap;font-size:.8rem;color:rgba(255,255,255,.8)}
+.det-meta-row span{display:flex;align-items:center;gap:.3rem}
+/* CANDIDATES */
+.candidates-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem;margin-bottom:1.5rem}
+.cand-card{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:1.25rem;cursor:pointer;transition:all .15s;position:relative}
+.cand-card:hover{border-color:var(--accent2);transform:translateY(-2px)}
+.cand-card.selected{border-color:var(--accent2);background:#eef2ff}
+.cand-card.selected::after{content:'✓ Selected';position:absolute;top:.75rem;right:.75rem;background:var(--accent2);color:#fff;font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px}
+.cand-card.winner{border-color:var(--green)}
+.cand-card.winner::after{content:'🏆 Winner';position:absolute;top:.75rem;right:.75rem;background:var(--green);color:#fff;font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:3px}
+.cand-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border);margin-bottom:.75rem}
+.cand-name{font-size:1rem;font-weight:700;margin-bottom:.2rem}
+.cand-party{font-size:.78rem;font-weight:600;margin-bottom:.5rem;display:flex;align-items:center;gap:.4rem}
+.party-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.cand-bio{font-size:.75rem;color:var(--muted);line-height:1.6;margin-bottom:.75rem}
+.vote-bar-wrap{margin-top:.5rem}
+.vote-bar-label{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-bottom:.3rem}
+.vote-bar-track{background:var(--bg);border-radius:4px;height:7px;overflow:hidden}
+.vote-bar-fill{height:100%;border-radius:4px;transition:width .6s}
+/* VOTE SECTION */
+.vote-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-top:1rem;text-align:center}
+.voted-badge{background:#dcfce7;color:var(--green);border:1px solid #bbf7d0;border-radius:10px;padding:1rem 1.5rem;font-weight:600;font-size:.9rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.cast-btn{background:var(--accent);color:#fff;border:none;font-family:var(--sans);font-weight:700;font-size:1rem;padding:.9rem 2.5rem;border-radius:10px;cursor:pointer;transition:opacity .15s}
+.cast-btn:hover{opacity:.88}
+.cast-btn:disabled{opacity:.4;cursor:not-allowed}
+/* RESULTS */
+.results-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:1rem}
+.results-head{background:linear-gradient(135deg,#1a237e,#283593);color:#fff;padding:1.25rem 1.5rem}
+.results-head h3{font-size:1rem;font-weight:700}
+.result-row{display:flex;align-items:center;gap:1rem;padding:1rem 1.5rem;border-bottom:1px solid var(--border)}
+.result-row:last-child{border-bottom:none}
+.result-rank{font-size:1.4rem;font-weight:800;min-width:30px}
+.result-photo{width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.result-info{flex:1}
+.result-name{font-weight:700;font-size:.9rem}
+.result-party{font-size:.75rem;color:var(--muted);margin-bottom:.3rem}
+.result-bar-wrap{flex:2}
+.result-pct{font-size:.8rem;font-weight:700;color:var(--accent2);min-width:50px;text-align:right}
+/* DASHBOARD */
+.dash-wrap{max-width:1000px;margin:0 auto;padding:2rem 1.5rem}
+.dash-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:1rem;margin-bottom:2rem}
+.ds{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.ds-val{font-size:1.8rem;font-weight:800;line-height:1}
+.ds-lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:.3rem}
+.ds.c1 .ds-val{color:var(--accent2)}.ds.c2 .ds-val{color:var(--green)}.ds.c3 .ds-val{color:var(--yellow)}.ds.c4 .ds-val{color:var(--accent)}
+.tbl-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.5rem}
+.tbl-head{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.tbl-title{font-size:.92rem;font-weight:700}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:.7rem 1rem;color:var(--muted);font-size:.65rem;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--bg)}
+td{padding:.8rem 1rem;font-size:.82rem;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+.sbadge{padding:2px 9px;border-radius:20px;font-size:.65rem;font-weight:700;text-transform:uppercase}
+.sbadge.active{background:#dcfce7;color:#166534}
+.sbadge.upcoming{background:#fef9c3;color:#854d0e}
+.sbadge.ended{background:#f1f5f9;color:var(--muted)}
+.sbadge.verified{background:#dcfce7;color:#166534}
+.sbadge.unverified{background:#fee2e2;color:#dc2626}
+/* MODAL / AUTH */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding:2rem}
+.modal h3{font-size:1.15rem;font-weight:700;margin-bottom:1.5rem}
+.fg{margin-bottom:1rem}
+.fg label{display:block;font-size:.7rem;color:var(--muted);font-weight:600;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.5px}
+.fg input,.fg select{width:100%;border:1px solid var(--border);padding:.65rem .9rem;border-radius:8px;font-family:var(--sans);font-size:.875rem;color:var(--text);outline:none;transition:border-color .2s}
+.fg input:focus,.fg select:focus{border-color:var(--accent2)}
+.two-f{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.btn-full{width:100%;background:var(--accent2);color:#fff;border:none;font-family:var(--sans);font-weight:700;font-size:.9rem;padding:.8rem;border-radius:8px;cursor:pointer;margin-top:.5rem;transition:opacity .15s}
+.btn-full:hover{opacity:.88}
+.switch-link{text-align:center;font-size:.8rem;color:var(--muted);margin-top:1rem}
+.switch-link a{color:var(--accent2);font-weight:600;cursor:pointer}
+.auth-err{color:var(--accent);font-size:.75rem;margin-top:.5rem;text-align:center}
+/* TOAST */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:var(--accent2);color:#fff;padding:.75rem 1.75rem;border-radius:8px;font-size:.85rem;font-weight:500;z-index:999;display:none;box-shadow:0 4px 20px rgba(0,0,0,.2);white-space:nowrap}
+.toast.show{display:block;animation:tIn .3s ease}
+.toast.err{background:var(--accent)}
+.toast.success{background:var(--green)}
+@keyframes tIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+footer{background:var(--accent2);color:rgba(255,255,255,.7);padding:2rem 1.5rem;margin-top:3rem}
+.footer-inner{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;font-size:.78rem}
+.footer-logo{font-size:1rem;font-weight:800;color:#fff}
+@media(max-width:600px){.elections-grid{grid-template-columns:1fr}.candidates-grid{grid-template-columns:1fr}.two-f{grid-template-columns:1fr}.hero h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<div class="strip"></div>
+<nav>
+  <div class="nav-inner">
+    <div class="logo" onclick="showPage('home')">
+      <span class="logo-text">🇳🇵 Nepal <span>e-Vote</span></span>
+      <span class="gov-badge">GOVT</span>
+    </div>
+    <div class="nav-links">
+      <button class="nl active" onclick="showPage('home',this)">Elections</button>
+      <button class="nl" id="nl-dash" style="display:none" onclick="showPage('dashboard',this)">My Votes</button>
+    </div>
+    <div style="display:flex;gap:.5rem;margin-left:1rem" id="auth-btns">
+      <button class="nav-btn ghost" onclick="openAuth('login')">Login</button>
+      <button class="nav-btn" onclick="openAuth('register')">Register to Vote</button>
+    </div>
+    <div style="display:none;align-items:center;gap:.75rem;margin-left:1rem" id="user-btns">
+      <span style="font-size:.78rem;color:rgba(255,255,255,.85)" id="u-name-nav"></span>
+      <button class="nav-btn ghost" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-pill">🗳️ Secure · Transparent · Democratic</div>
+      <h1>Nepal's Official<br/><span>Online Voting</span> System</h1>
+      <p>Participate in Nepal's democratic process from anywhere. Secure, transparent and accessible to all verified citizens.</p>
+      <div class="hero-stats">
+        <div class="hs"><div class="val" id="h-elections">0</div><div class="lbl">Elections</div></div>
+        <div class="hs"><div class="val" id="h-active">0</div><div class="lbl">Active Now</div></div>
+        <div class="hs"><div class="val" id="h-voters">0</div><div class="lbl">Registered Voters</div></div>
+        <div class="hs"><div class="val" id="h-votes">0</div><div class="lbl">Votes Cast</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-title">🔴 Active Elections</div></div>
+    <div class="elections-grid" id="active-list" style="margin-bottom:2rem"></div>
+    <div class="sec-head"><div class="sec-title">📅 All Elections</div></div>
+    <div class="filter-bar">
+      <span class="f-chip active" onclick="setFilter('',this)">All</span>
+      <span class="f-chip" onclick="setFilter('active',this)">Active</span>
+      <span class="f-chip" onclick="setFilter('upcoming',this)">Upcoming</span>
+      <span class="f-chip" onclick="setFilter('ended',this)">Ended</span>
+    </div>
+    <div class="elections-grid" id="elections-list"></div>
+  </div>
+</div>
+
+<!-- DETAIL / VOTE PAGE -->
+<div class="page" id="page-detail">
+  <div class="det-wrap">
+    <button class="back-btn" onclick="showPage('home')">← Back to Elections</button>
+    <div id="det-content"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page" id="page-dashboard">
+  <div class="dash-wrap">
+    <div style="margin-bottom:1.5rem">
+      <h2 style="font-size:1.3rem;font-weight:700" id="dash-title">My Voting Dashboard</h2>
+      <p style="color:var(--muted);font-size:.82rem;margin-top:.25rem" id="dash-sub"></p>
+    </div>
+    <div class="dash-stats" id="dash-stats"></div>
+    <div id="dash-content"></div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">🇳🇵 Nepal e-Vote System</div>
+    <div>© 2024 Election Commission Nepal. All rights reserved.</div>
+    <div>📍 Kathmandu, Nepal &nbsp;|&nbsp; 🔒 Secure & Encrypted</div>
+  </div>
+</footer>
+
+<!-- AUTH MODAL -->
+<div class="overlay" id="auth-overlay">
+  <div class="modal">
+    <div id="login-form">
+      <h3>🗳️ Voter Login</h3>
+      <div class="fg"><label>Email</label><input type="email" id="l-email" placeholder="your@email.com"/></div>
+      <div class="fg"><label>Password</label><input type="password" id="l-pass" placeholder="Password"/></div>
+      <button class="btn-full" onclick="doLogin()">Login to Vote</button>
+      <div class="auth-err" id="l-err"></div>
+      <div class="switch-link">Not registered? <a onclick="switchReg()">Register as Voter</a></div>
+      <div style="margin-top:1rem;padding:.9rem;background:#f8fafc;border-radius:8px;font-size:.72rem;color:var(--muted);line-height:1.8">
+        <strong>Demo accounts:</strong><br/>
+        Voter: ram@voter.np / voter123<br/>
+        Voter: sita@voter.np / voter123<br/>
+        Admin: admin@vote.gov.np / admin123
+      </div>
+    </div>
+    <div id="reg-form" style="display:none">
+      <h3>🗳️ Voter Registration</h3>
+      <div class="two-f">
+        <div class="fg"><label>Full Name *</label><input type="text" id="r-name" placeholder="As per citizenship"/></div>
+        <div class="fg"><label>Phone</label><input type="text" id="r-phone" placeholder="98XXXXXXXX"/></div>
+      </div>
+      <div class="two-f">
+        <div class="fg"><label>Email *</label><input type="email" id="r-email" placeholder="email@example.com"/></div>
+        <div class="fg"><label>Citizenship No</label><input type="text" id="r-citizen" placeholder="KTM-XXX-XXXX"/></div>
+      </div>
+      <div class="two-f">
+        <div class="fg"><label>Province</label><select id="r-province"><option value="">Select province</option></select></div>
+        <div class="fg"><label>District</label><select id="r-district"><option value="">Select district</option></select></div>
+      </div>
+      <div class="two-f">
+        <div class="fg"><label>Date of Birth</label><input type="date" id="r-dob"/></div>
+        <div class="fg"><label>Password *</label><input type="password" id="r-pass" placeholder="Min 6 characters"/></div>
+      </div>
+      <button class="btn-full" onclick="doRegister()">Register as Voter</button>
+      <div class="auth-err" id="r-err"></div>
+      <div class="switch-link">Already registered? <a onclick="switchLogin()">Login</a></div>
+    </div>
+    <div style="text-align:center;margin-top:1rem"><button onclick="closeAuth()" style="background:none;border:none;color:var(--muted);font-size:.75rem;cursor:pointer">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let TOKEN = localStorage.getItem('nv_token') || '';
+let CURRENT_USER = null;
+let currentFilter = '', selectedCandidateId = null, currentElectionId = null;
+let META = {};
+
+function api(method, path, body) {
+  return fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(r => r.json());
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nl').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  window.scrollTo(0, 0);
+  if (name === 'home') { loadActiveElections(); loadElections(); }
+  if (name === 'dashboard') loadDashboard();
+}
+
+async function init() {
+  META = await api('GET', '/api/stats');
+  document.getElementById('h-elections').textContent = META.totalElections || 0;
+  document.getElementById('h-active').textContent = META.activeElections || 0;
+  document.getElementById('h-voters').textContent = META.totalVoters || 0;
+  document.getElementById('h-votes').textContent = META.totalVotes || 0;
+  (META.provinces || []).forEach(p => document.getElementById('r-province').innerHTML += `<option value="${p}">${p}</option>`);
+  (META.districts || []).forEach(d => document.getElementById('r-district').innerHTML += `<option value="${d}">${d}</option>`);
+  if (TOKEN) {
+    const u = await api('GET', '/api/auth/me');
+    if (u._id) setUserUI(u); else { TOKEN = ''; localStorage.removeItem('nv_token'); }
+  }
+  loadActiveElections();
+  loadElections();
+}
+
+function setFilter(s, el) {
+  currentFilter = s;
+  document.querySelectorAll('.f-chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  loadElections();
+}
+
+async function loadActiveElections() {
+  const elections = await api('GET', '/api/elections?status=active');
+  const el = document.getElementById('active-list');
+  el.innerHTML = (elections || []).map(e => electionCard(e, true)).join('') || '<p style="color:var(--muted);font-size:.85rem">No active elections at this time.</p>';
+}
+
+async function loadElections() {
+  const url = currentFilter ? `/api/elections?status=${currentFilter}` : '/api/elections';
+  const elections = await api('GET', url);
+  document.getElementById('elections-list').innerHTML = (elections || []).map(e => electionCard(e)).join('') || '<p style="color:var(--muted);padding:2rem;text-align:center">No elections found.</p>';
+}
+
+function electionCard(e, isFeatured) {
+  const isVoted = CURRENT_USER?.hasVoted?.some(id => id === e._id || id?.toString() === e._id?.toString());
+  const btnText = e.status === 'ended' ? 'View Results' : isVoted ? '✓ Voted' : 'Vote Now';
+  const btnClass = e.status === 'ended' ? 'vote-btn ended' : isVoted ? 'vote-btn voted' : 'vote-btn';
+  return `<div class="el-card" onclick="openElection('${e._id}')">
+    <div class="el-card-top">
+      <div class="el-status-row">
+        <div class="status-dot ${e.status}">${e.status === 'active' ? 'Live' : e.status === 'upcoming' ? 'Upcoming' : 'Ended'}</div>
+        <span class="el-type ${e.type}">${e.type}</span>
+      </div>
+      <div class="el-title">${e.title}</div>
+      <div class="el-meta">
+        <span>📅 ${new Date(e.startDate).toLocaleDateString('en-NP',{year:'numeric',month:'short',day:'numeric'})} → ${new Date(e.endDate).toLocaleDateString('en-NP',{year:'numeric',month:'short',day:'numeric'})}</span>
+        ${e.province ? `<span>📍 ${e.province}${e.district ? ', '+e.district : ''}</span>` : ''}
+        <span>👥 ${e.candidates?.length || 0} candidates · 🗳️ ${e.totalVotes || 0} votes</span>
+      </div>
+    </div>
+    <div class="candidates-preview">
+      ${(e.candidates || []).slice(0,3).map(c => `<div class="cand-chip"><div class="cand-dot" style="background:${c.partyColor||'#4f46e5'}"></div>${c.name.split(' ')[0]}</div>`).join('')}
+      ${e.candidates?.length > 3 ? `<div class="cand-chip">+${e.candidates.length - 3} more</div>` : ''}
+    </div>
+    <div class="el-footer">
+      <span>${e.status === 'active' ? `⏰ Ends ${new Date(e.endDate).toLocaleDateString()}` : e.status === 'upcoming' ? `🕐 Starts ${new Date(e.startDate).toLocaleDateString()}` : '🏁 Election Completed'}</span>
+      <button class="${btnClass}" onclick="event.stopPropagation();openElection('${e._id}')">${btnText}</button>
+    </div>
+  </div>`;
+}
+
+async function openElection(id) {
+  currentElectionId = id;
+  selectedCandidateId = null;
+  const e = await api('GET', `/api/elections/${id}`);
+  const results = await api('GET', `/api/elections/${id}/results`);
+  const voteCheck = TOKEN ? await api('GET', `/api/check-voted/${id}`) : { hasVoted: false };
+  const hasVoted = voteCheck.hasVoted;
+  const showResults = e.status === 'ended' || hasVoted;
+  const maxVotes = Math.max(...(results.results || []).map(c => c.voteCount), 1);
+
+  let html = `
+    <div class="det-header">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
+        <div>
+          <span class="el-type ${e.type}" style="margin-bottom:.5rem;display:inline-block">${e.type}</span>
+          <h1>${e.title}</h1>
+        </div>
+        <div class="status-dot ${e.status}" style="font-size:.8rem">${e.status === 'active' ? '🔴 Live' : e.status === 'upcoming' ? '🟡 Upcoming' : '⚫ Ended'}</div>
+      </div>
+      ${e.description ? `<p style="color:rgba(255,255,255,.8);font-size:.88rem;line-height:1.6;margin-bottom:1rem">${e.description}</p>` : ''}
+      <div class="det-meta-row">
+        <span>📅 ${new Date(e.startDate).toLocaleDateString('en-NP',{year:'numeric',month:'long',day:'numeric'})} → ${new Date(e.endDate).toLocaleDateString('en-NP',{year:'numeric',month:'long',day:'numeric'})}</span>
+        ${e.province ? `<span>📍 ${e.province}${e.district?', '+e.district:''}</span>` : ''}
+        <span>🗳️ ${e.totalVotes} votes cast</span>
+        <span>👥 ${e.candidates?.length} candidates</span>
+      </div>
+    </div>`;
+
+  if (showResults) {
+    html += `<div class="results-card">
+      <div class="results-head"><h3>${e.status === 'ended' ? '🏆 Final Results' : '📊 Live Results'}</h3></div>
+      ${(results.results || []).map((c, i) => {
+        const pct = e.totalVotes > 0 ? ((c.voteCount / e.totalVotes) * 100).toFixed(1) : 0;
+        const isWinner = e.status === 'ended' && i === 0;
+        return `<div class="result-row">
+          <div class="result-rank">${['🥇','🥈','🥉'][i] || (i+1)}</div>
+          <img class="result-photo" src="${c.photo||`https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&size=48`}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&size=48'" alt="${c.name}"/>
+          <div class="result-info">
+            <div class="result-name">${c.name} ${isWinner?'🏆':''}</div>
+            <div class="result-party" style="color:${c.partyColor}">${c.party}</div>
+            <div class="vote-bar-track" style="width:200px"><div class="vote-bar-fill" style="width:${pct}%;background:${c.partyColor}"></div></div>
+          </div>
+          <div class="result-pct">${pct}%<br/><span style="font-size:.7rem;color:var(--muted)">${c.voteCount} votes</span></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  if (e.status === 'active' && !hasVoted) {
+    html += `<h3 style="font-size:1rem;font-weight:700;margin:1.5rem 0 1rem">Select Your Candidate</h3>
+    <div class="candidates-grid" id="candidates-grid">
+      ${(e.candidates || []).map(c => `
+        <div class="cand-card" id="card-${c._id}" onclick="selectCandidate('${c._id}')">
+          <img class="cand-photo" src="${c.photo||`https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=4f46e5&color=fff&size=128`}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=4f46e5&color=fff&size=128'" alt="${c.name}"/>
+          <div class="cand-name">${c.name}</div>
+          <div class="cand-party"><div class="party-dot" style="background:${c.partyColor||'#4f46e5'}"></div>${c.party}</div>
+          ${c.bio ? `<div class="cand-bio">${c.bio}</div>` : ''}
+        </div>`).join('')}
+    </div>
+    <div class="vote-section">
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Select a candidate above, then confirm your vote. <strong>Your vote is secret and cannot be changed.</strong></p>
+      <button class="cast-btn" id="cast-btn" disabled onclick="castVote()">🗳️ Cast Your Vote</button>
+      <p style="font-size:.72rem;color:var(--muted);margin-top:.75rem">🔒 Your vote is encrypted and securely recorded</p>
+    </div>`;
+  } else if (hasVoted) {
+    html += `<div class="vote-section"><div class="voted-badge">✅ You have successfully cast your vote in this election</div><p style="font-size:.82rem;color:var(--muted)">Your vote has been securely recorded. Thank you for participating in Nepal's democracy!</p></div>`;
+  } else if (e.status === 'upcoming') {
+    html += `<div class="vote-section"><p style="font-size:.88rem;color:var(--muted)">⏳ This election has not started yet. Voting opens on <strong>${new Date(e.startDate).toLocaleDateString('en-NP',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</strong>.</p></div>`;
+  }
+
+  document.getElementById('det-content').innerHTML = html;
+  showPage('detail');
+}
+
+function selectCandidate(id) {
+  selectedCandidateId = id;
+  document.querySelectorAll('.cand-card').forEach(c => c.classList.remove('selected'));
+  const card = document.getElementById('card-' + id);
+  if (card) card.classList.add('selected');
+  const btn = document.getElementById('cast-btn');
+  if (btn) btn.disabled = false;
+}
+
+async function castVote() {
+  if (!TOKEN) { openAuth('login'); showToast('Please login to vote', 'err'); return; }
+  if (!selectedCandidateId) { showToast('Please select a candidate', 'err'); return; }
+  if (!confirm('Are you sure? Your vote cannot be changed once cast.')) return;
+  const data = await api('POST', `/api/elections/${currentElectionId}/vote`, { candidateId: selectedCandidateId });
+  if (data.error) { showToast(data.error, 'err'); return; }
+  showToast(`✅ Vote cast for ${data.candidate} (${data.party})`, 'success');
+  if (CURRENT_USER) {
+    if (!CURRENT_USER.hasVoted) CURRENT_USER.hasVoted = [];
+    CURRENT_USER.hasVoted.push(currentElectionId);
+  }
+  setTimeout(() => openElection(currentElectionId), 1500);
+}
+
+async function loadDashboard() {
+  if (!CURRENT_USER) return;
+  const votes = await api('GET', '/api/my-votes');
+  document.getElementById('dash-title').textContent = `Welcome, ${CURRENT_USER.name}`;
+  document.getElementById('dash-sub').textContent = CURRENT_USER.isVerified ? '✅ Verified Voter · Your votes are recorded securely' : '⚠️ Account not verified';
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="ds c1"><div class="ds-val">${votes.length}</div><div class="ds-lbl">Votes Cast</div></div>
+    <div class="ds c2"><div class="ds-val">${CURRENT_USER.isVerified ? '✓' : '✗'}</div><div class="ds-lbl">Verified</div></div>
+    <div class="ds c3"><div class="ds-val">${CURRENT_USER.district || '—'}</div><div class="ds-lbl">District</div></div>
+    <div class="ds c4"><div class="ds-val">${CURRENT_USER.province || '—'}</div><div class="ds-lbl">Province</div></div>`;
+  document.getElementById('dash-content').innerHTML = `
+    <div class="tbl-card">
+      <div class="tbl-head"><span class="tbl-title">My Voting History</span></div>
+      <table><thead><tr><th>Election</th><th>Candidate</th><th>Party</th><th>Date</th></tr></thead>
+      <tbody>${votes.length ? votes.map(v => `
+        <tr>
+          <td><strong>${v.election?.title || 'N/A'}</strong></td>
+          <td>${v.candidateName}</td>
+          <td>${v.party}</td>
+          <td>${new Date(v.createdAt).toLocaleDateString()}</td>
+        </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:2rem">You have not voted in any election yet.</td></tr>'}
+      </tbody></table>
+    </div>`;
+}
+
+function openAuth(type) {
+  document.getElementById('auth-overlay').classList.add('open');
+  if (type === 'register') { document.getElementById('login-form').style.display = 'none'; document.getElementById('reg-form').style.display = 'block'; }
+  else { document.getElementById('login-form').style.display = 'block'; document.getElementById('reg-form').style.display = 'none'; }
+}
+function closeAuth() { document.getElementById('auth-overlay').classList.remove('open'); }
+function switchReg() { document.getElementById('login-form').style.display = 'none'; document.getElementById('reg-form').style.display = 'block'; }
+function switchLogin() { document.getElementById('login-form').style.display = 'block'; document.getElementById('reg-form').style.display = 'none'; }
+
+async function doLogin() {
+  const data = await api('POST', '/api/auth/login', { email: document.getElementById('l-email').value, password: document.getElementById('l-pass').value });
+  if (data.error) { document.getElementById('l-err').textContent = data.error; return; }
+  TOKEN = data.token; localStorage.setItem('nv_token', TOKEN);
+  setUserUI(data.user); closeAuth();
+  showToast(`Welcome, ${data.user.name}! 🙏`);
+  loadActiveElections(); loadElections();
+}
+
+async function doRegister() {
+  const data = await api('POST', '/api/auth/register', { name: document.getElementById('r-name').value, email: document.getElementById('r-email').value, password: document.getElementById('r-pass').value, phone: document.getElementById('r-phone').value, citizenshipNo: document.getElementById('r-citizen').value, province: document.getElementById('r-province').value, district: document.getElementById('r-district').value, dob: document.getElementById('r-dob').value });
+  if (data.error) { document.getElementById('r-err').textContent = data.error; return; }
+  TOKEN = data.token; localStorage.setItem('nv_token', TOKEN);
+  setUserUI(data.user); closeAuth();
+  showToast(`Registered successfully, ${data.user.name}! 🗳️`);
+}
+
+function setUserUI(user) {
+  CURRENT_USER = user;
+  document.getElementById('auth-btns').style.display = 'none';
+  document.getElementById('user-btns').style.display = 'flex';
+  document.getElementById('u-name-nav').textContent = user.name.split(' ')[0];
+  document.getElementById('nl-dash').style.display = 'block';
+}
+
+function doLogout() {
+  TOKEN = ''; CURRENT_USER = null; localStorage.removeItem('nv_token');
+  document.getElementById('auth-btns').style.display = 'flex';
+  document.getElementById('user-btns').style.display = 'none';
+  document.getElementById('nl-dash').style.display = 'none';
+  showToast('Logged out');
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast'); t.textContent = msg; t.className = `toast show ${type}`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+init();
+</script>
+</body>
+</html>
